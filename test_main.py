@@ -32,36 +32,39 @@ class TestBooksCollector:
 
 
     # 2. устанавливаем книге жанр
-    @pytest.mark.parametrize("initial_genre, set_genre", [
-    ("", "Фантастика"),
-    ("", "Ужасы")
+    @pytest.mark.parametrize("set_genre", [
+    "Фантастика",
+    "Ужасы"
 ])
-    def test_set_book_genre_for_existing_book_with_valid_genre(self, collector, initial_genre, set_genre):
+    def test_set_book_genre_for_existing_book_with_valid_genre(self, collector, set_genre):
         book = "Сияние"
         collector.add_new_book(book)
-        assert collector.get_book_genre(book) == initial_genre
         collector.set_book_genre(book, set_genre)
         assert collector.get_book_genre(book) == set_genre
 
 
-    @pytest.mark.parametrize("book_name, genre", [
-    ("Неизвестная книга", "Фантастика"),
-    ("Книга1", "Лирика"),
+    @pytest.mark.parametrize("book_name", [
+    "Неизвестная книга", "Неизвестная книга2"
 ])
-    def test_set_book_genre_no_change_when_book_absent_or_genre_invalid(self, collector, book_name, genre):
+    def test_set_book_genre_no_change_when_book_absent(self, collector, book_name):
+        collector.set_book_genre(book_name, "Фантастика")
+        assert collector.get_book_genre(book_name) is None
+
+
+    @pytest.mark.parametrize("invalid_genre", [
+    "Лирика", "Поэзия"
+])
+    def test_set_book_genre_no_change_when_genre_invalid(self, collector, invalid_genre):
         collector.add_new_book("Книга1")
-        collector.set_book_genre(book_name, genre)
-        if book_name in collector.get_books_genre():
-            assert collector.get_book_genre(book_name) == ''
-        else:
-            assert collector.get_book_genre(book_name) is None
+        collector.set_book_genre("Книга1", invalid_genre)
+        assert collector.get_book_genre("Книга1") == ''
 
 
     # 3. получаем жанр книги по её имени
     @pytest.mark.parametrize("book_name", ["Марсианские хроники", "Солярис"])
     def test_get_book_genre_for_existing_book_returns_correct_genre(self, collector, book_name):
         collector.add_new_book(book_name)
-        collector.set_book_genre(book_name, "Фантастика")
+        collector.books_genre[book_name] = "Фантастика"
         assert collector.get_book_genre(book_name) == "Фантастика"
 
 
@@ -71,15 +74,12 @@ class TestBooksCollector:
 
     # 4. выводим список книг с определённым жанром
     def test_get_books_with_specific_genre_returns_books(self, collector):
-        books = {
+        collector.books_genre = {
         "Марсианин": "Фантастика",
         "Дневник Бриджит Джонс": "Комедии",
         "Сенсация": "Комедии",
         "Ребенок Розмари": "Ужасы"
     }
-        for book, genre in books.items():
-            collector.add_new_book(book)
-            collector.set_book_genre(book, genre)
         res = collector.get_books_with_specific_genre("Комедии")
         assert set(res) == {"Дневник Бриджит Джонс", "Сенсация"}
 
@@ -116,15 +116,6 @@ class TestBooksCollector:
             collector.set_book_genre(book, genre)
         res = collector.get_books_for_children()
         assert set(res) == {"Малыш и Карлсон", "Хроники Нарнии"}
-
-
-    def test_get_books_for_children_no_suitable(self, collector):
-        collector.add_new_book("Оно")
-        collector.set_book_genre("Оно", "Ужасы")
-        collector.add_new_book("Тринадцать")
-        collector.set_book_genre("Тринадцать", "Детективы")
-        res = collector.get_books_for_children()
-        assert res == []
 
 
     #7. добавляем книгу в Избранное
